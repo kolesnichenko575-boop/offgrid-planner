@@ -1,0 +1,18 @@
+{
+  "protocol": "nsdeploy-link/v1",
+  "exports": [
+    {
+      "network": "offgrid_planner",
+      "front_man": "offgrid_planner_assistant",
+      "aliases": [
+        "offgrid_planner",
+        "offgrid_planner_assistant"
+      ],
+      "url": "offgrid_planner"
+    }
+  ],
+  "imports": [],
+  "link_updates": {
+    "mode": "browser-local"
+  }
+}

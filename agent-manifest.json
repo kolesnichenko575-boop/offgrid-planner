@@ -1,0 +1,88 @@
+{
+  "brand": "Off-Grid Planner Assistant",
+  "networks": [
+    {
+      "name": "offgrid_planner",
+      "front_man": "offgrid_planner_assistant",
+      "hocon": "./offgrid_planner.network.json",
+      "description": "How many days a camper van, boat or cabin battery lasts with its solar: plain code decides, the assistant fills in the page and explains. Asks Svitlo Planner and Power Corner after consent.",
+      "tags": [
+        "agentified-website",
+        "energy",
+        "off-grid",
+        "solar",
+        "vanlife",
+        "boats"
+      ],
+      "sample_queries": [
+        "200 Ah lithium, 400 W of solar, a 12 V fridge and Starlink. How many cloudy days can I stay off-grid?",
+        "I'm on a sailboat with 400 Ah AGM and 300 W of panels. Is that enough for a week at anchor?",
+        "What if I drive 2 hours a day with a 30 A DC-DC charger?",
+        "Which power station would I add to get through 3 cloudy days?"
+      ]
+    }
+  ],
+  "llm_router": {
+    "base_url": "https://api.otari.ai/api/v1",
+    "mock": false,
+    "byok_router": "https://api.otari.ai/api/v1"
+  },
+  "allowed_peers": [
+    "https://kolesnichenko575-boop.github.io",
+    "https://power-corner.mddatatools.com"
+  ],
+  "peer_policy": {
+    "mode": "closed",
+    "deny_origins": [],
+    "note": "Calls only the partner sites in allowed_peers, after the visitor agrees, plus page-local actions."
+  },
+  "agent_mcp": {
+    "protocol": "nsdeploy-agent-mcp/v1",
+    "network": "offgrid_planner",
+    "front_man": "offgrid_planner_assistant",
+    "available": false,
+    "reason": "This is a static bundle; a public MCP facade requires an application host."
+  },
+  "theme": {
+    "primary": "#1f5f4a"
+  },
+  "linking": {
+    "protocol": "nsdeploy-link/v1",
+    "exports": [
+      {
+        "network": "offgrid_planner",
+        "front_man": "offgrid_planner_assistant",
+        "aliases": [
+          "offgrid_planner",
+          "offgrid_planner_assistant"
+        ],
+        "url": "offgrid_planner"
+      }
+    ],
+    "imports": [],
+    "link_updates": {
+      "mode": "browser-local"
+    }
+  },
+  "deployment": {
+    "mode": "static",
+    "self_contained_runtime": true,
+    "browser_mock": false,
+    "direct_byok": true,
+    "direct_mcp_requires_cors": true,
+    "public_mcp_facade": false
+  },
+  "actions": {
+    "version": 1,
+    "module": "./site-actions.js",
+    "bridge": "./bridge/action-bridge.html",
+    "agentTools": [
+      "get_plan",
+      "estimate_days",
+      "typical_loads",
+      "set_system",
+      "set_devices",
+      "use_preset"
+    ]
+  }
+}

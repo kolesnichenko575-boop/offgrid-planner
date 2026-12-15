@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1f5f4a">
+<meta name="description" content="How many days will your camper van, boat or cabin battery last with your solar? Worked out in plain code in your browser, no account, works offline.">
+<title>Off-Grid Planner — how many days will your battery last?</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="assistant.css">
+<script type="module" src="site.js"></script>
+<script type="module" src="js/page.js"></script>
+</head>
+<body>
+<header>
+<h1>Off-Grid Planner</h1>
+<p class="lead">How many days will your camper van, boat or cabin battery last with the solar you have?</p>
+<p class="note">Worked out in plain code on this page. Your numbers stay in this browser. It works offline once opened. Estimates, not a guarantee.</p>
+</header>
+<main>
+<section id="start" aria-label="Start from">
+<p><b>Start from:</b></p>
+<div class="presets">
+<button type="button" data-preset="van">Camper van</button>
+<button type="button" data-preset="boat">Sailboat</button>
+<button type="button" data-preset="cabin">Off-grid cabin</button>
+</div>
+<p id="example-note" class="hint" hidden>This is an example camper van. Change any number below, or ask the assistant.</p>
+</section>
+
+<section id="result" aria-live="polite">
+<h2 id="verdict">…</h2>
+<div class="stats">
+<div><span id="s-use">–</span><small>used per day</small></div>
+<div><span id="s-in">–</span><small>in per day (sun and charging)</small></div>
+<div><span id="s-net">–</span><small>net per day</small></div>
+<div><span id="s-nosun">–</span><small>with no sun at all</small></div>
+</div>
+<div id="bars" class="bars" role="img" aria-label="Battery charge at the end of each day"></div>
+<p id="tip" class="hint"></p>
+<div id="undo-bar" class="undo" hidden><span id="undo-text"></span> <button type="button" id="undo-btn">Undo</button></div>
+</section>
+
+<section id="system"><h2>Battery, solar and charging</h2>
+<form id="sys" class="grid" onsubmit="return false">
+<label>Battery, Wh <input name="capacityWh" type="number" min="0" step="10" inputmode="numeric"></label>
+<label class="ah">or Ah × V <span><input id="ah" type="number" min="0" step="1" placeholder="Ah" aria-label="Amp-hours"> × <input id="volts" type="number" min="0" step="0.1" value="12.8" aria-label="Volts"></span></label>
+<label>Type <select name="chemistry"><option value="lifepo4">LiFePO4 (lithium)</option><option value="agm">AGM / lead-acid</option></select></label>
+<label>Charge now, % <input name="socPct" type="number" min="0" max="100" step="1"></label>
+<label>Solar panels, W <input name="solarW" type="number" min="0" step="10"></label>
+<label>Weather <select name="weather"><option value="overcast">Overcast or winter (1 sun hour)</option><option value="mixed">Mixed (3 sun hours)</option><option value="sunny">Sunny summer (5 sun hours)</option></select></label>
+<label>From driving, shore power or generator, Wh per day <input name="chargeWhPerDay" type="number" min="0" step="10"></label>
+</form></section>
+
+<section id="devices-sec"><h2>What you keep on</h2>
+<table id="devices" class="devices"><thead><tr><th>Device</th><th>Watts</th><th>Hours a day</th><th>Wh a day</th><th><span class="sr">Remove</span></th></tr></thead><tbody></tbody></table>
+<div class="add"><select id="typical" aria-label="Add a typical device"><option value="">+ Add a typical device…</option></select>
+<button type="button" id="add-blank">+ Add my own</button></div>
+<p class="hint">Use average watts. A 12 V compressor fridge rated 45 W runs about 40 % of the time, so about 18 W on average.</p>
+</section>
+
+<details id="how"><summary>How it's worked out</summary>
+<ul>
+<li>Usable battery = capacity × 90 % for LiFePO4, × 50 % for lead-acid, so the battery is not damaged.</li>
+<li>Used per day = sum of watts × hours ÷ 90 % (inverter and converter losses).</li>
+<li>Solar per day = panel watts × peak sun hours × 75 % (heat, dirt, angle, controller).</li>
+<li>Each day: charge + solar + charging − use, never above full or below empty. This is a daily balance, so it does not show the dip at night.</li>
+<li>Peak sun hours here are rough. For your exact place and month, look them up in <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/" rel="noopener">PVGIS</a> (EU Joint Research Centre).</li>
+</ul>
+</details>
+
+<section id="partners"><h2>Other sites it can ask</h2>
+<p>With your OK on a card each time, the assistant can ask two partner sites. Only the question is sent, never your plan.</p>
+<ul>
+<li><a href="https://kolesnichenko575-boop.github.io/svitlo-planner/">Svitlo Planner</a>: how long one battery runs one load, for a single night or outage.</li>
+<li><a href="https://power-corner.mddatatools.com/">Power Corner</a> (demo shop): portable power stations to add, with capacity and max output.</li>
+</ul>
+<p class="hint">Other sites can ask Off-Grid Planner too: its read-only actions (estimate_days, typical_loads) are shared through its action bridge.</p>
+</section>
+
+<section id="assistant" aria-label="Assistant">
+  <h2>Ask in your own words</h2>
+  <p>Describe your setup in any language, for example "200 Ah lithium, 300 W of panels, fridge and Starlink, cloudy week in Norway". The assistant fills in the page; the numbers come from the page's code.</p>
+  <p class="assistant-note">Your messages go to the AI provider you choose in the settings below. A question to a partner site is sent only after you agree on a card.</p>
+  <p id="assistant-status" role="status">The assistant loads only when you open it, to save mobile data (about 2 MB). The planner works without it.</p>
+  <button type="button" id="assistant-open">Open the assistant</button>
+  <div id="agent-app">
+    <div data-ns-slot="header"></div>
+    <div class="assistant-panels">
+      <div data-ns-slot="chat"></div>
+      <div data-ns-slot="agents"></div>
+    </div>
+    <div data-ns-slot="settings"></div>
+  </div>
+</section>
+
+<section id="limits"><h2>What it can't do</h2>
+<ul>
+<li>It doesn't read your battery monitor. You type the numbers, or tell the assistant.</li>
+<li>It doesn't sell anything or book anything.</li>
+<li>Weather is a rough choice, not a forecast.</li>
+</ul></section>
+</main>
+<footer><p>Made in Odesa, Ukraine, by the author of <a href="https://kolesnichenko575-boop.github.io/svitlo-planner/">Svitlo Planner</a>. Open source, MIT.</p></footer>
+</body>
+</html>

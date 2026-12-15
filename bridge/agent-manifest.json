@@ -1,0 +1,10 @@
+{
+  "networks": [
+    {
+      "name": "offgrid_planner"
+    }
+  ],
+  "actions": {
+    "version": 1
+  }
+}
