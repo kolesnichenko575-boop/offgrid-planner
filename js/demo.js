@@ -27,13 +27,22 @@ export const SVITLO_PEER = {
 };
 
 const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
+/** A website action's receipt carries its result; a partner agent's reply carries text. */
+function unwrap(x) {
+  if (x && typeof x === "object") {
+    if (x.status === "succeeded" && "result" in x) return x.result;
+    if (typeof x.text === "string") return x.text;
+    if (x.error) return { ok: false, reason: x.error };
+  }
+  return x;
+}
 
 function turn(messages, tools, scripts) {
   let start = messages.length - 1;
   while (start >= 0 && messages[start].role !== "user") start--;
   const after = messages.slice(start + 1);
   const step = after.filter((m) => m.role === "assistant").length;
-  const results = after.filter((m) => m.role === "tool").map((m) => parse(typeof m.content === "string" ? m.content : JSON.stringify(m.content)));
+  const results = after.filter((m) => m.role === "tool").map((m) => unwrap(parse(typeof m.content === "string" ? m.content : JSON.stringify(m.content))));
   const request = typeof messages[start]?.content === "string" ? messages[start].content : JSON.stringify(messages[start]?.content ?? "");
   const script = scripts.find((s) => s.when(tools));
   const fn = script?.steps[Math.min(step, script.steps.length - 1)];
