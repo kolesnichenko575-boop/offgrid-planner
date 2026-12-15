@@ -4,7 +4,7 @@
 // numbers. It switches itself off as soon as the visitor saves their own AI key.
 import { LlmClient } from "../runtime/llm.js";
 
-export const DEMO_NOTE = "_Demo mode: my words here are a fixed script, so you can see the flow without an AI key. The tool calls, the consent card, the call to the other site and its numbers are real. Add your own key in AI model settings for a free conversation._";
+export const DEMO_NOTE = "Demo mode: my words here are a fixed script, so you can see the flow without an AI key. The tool calls, the consent card, the call to the other site and its numbers are real. Add your own key in AI model settings for a free conversation.";
 
 /** Parse "1024 Wh", "130 W", "4 h" out of a partner request. */
 export function numbersIn(text) {
