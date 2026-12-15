@@ -139,9 +139,25 @@ export class AssistantMount {
     const answer = AssistantMount.defaultConsent(info);
     AssistantMount.focusConsentCard();
     const decision = await answer;
+    AssistantMount.logSent(info, decision);
     // Answering the card removes its buttons, so focus may fall to the page body.
     AssistantMount.keepFocusInChat();
     return decision;
+  }
+
+  /**
+   * Add a line to the page's "Sent to other sites" log: when, which site, the exact
+   * request and the visitor's answer. Only the request text is ever sent; this shows it.
+   */
+  static logSent(info, decision) {
+    const list = document.querySelector("#sent-log");
+    if (!list) return;
+    document.querySelector("#sent-empty")?.remove();
+    const li = document.createElement("li");
+    const time = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    const verdict = decision === "decline" ? "declined, nothing sent" : decision === "always" ? "allowed (always for this site)" : "allowed, sent";
+    li.textContent = `${time} · ${info.peerLabel || info.peerOrigin} (${info.peerOrigin}) · "${info.requestText}" · ${verdict}`;
+    list.append(li);
   }
 
   /**
@@ -303,4 +319,17 @@ if (typeof window !== "undefined") {
   } else {
     await AssistantMount.start();
   }
+  // Keyless demo: the real runtime with scripted words (js/demo.js).
+  const demo = document.querySelector("#assistant-demo");
+  demo?.addEventListener("click", async () => {
+    demo.disabled = true;
+    const engine = AssistantMount.engine || await AssistantMount.start();
+    if (open && engine) open.hidden = true;
+    if (engine) {
+      const { runDemo } = await import("./js/demo-script.js");
+      runDemo(engine);
+      demo.hidden = true;
+    }
+    demo.disabled = false;
+  });
 }

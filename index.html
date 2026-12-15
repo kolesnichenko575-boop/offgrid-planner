@@ -86,6 +86,8 @@
   <p class="assistant-note">Your messages go to the AI provider you choose in the settings below. A question to a partner site is sent only after you agree on a card.</p>
   <p id="assistant-status" role="status">The assistant loads only when you open it, to save mobile data (about 2 MB). The planner works without it.</p>
   <button type="button" id="assistant-open">Open the assistant</button>
+  <button type="button" id="assistant-demo" class="secondary">Watch a demo (no AI key needed)</button>
+  <p class="hint">The demo asks one fixed question. The page change, the consent card and the call to Svitlo Planner are real; only the assistant's words are scripted.</p>
   <div id="agent-app">
     <div data-ns-slot="header"></div>
     <div class="assistant-panels">
@@ -94,6 +96,9 @@
     </div>
     <div data-ns-slot="settings"></div>
   </div>
+  <details id="sent" open><summary>Sent to other sites</summary>
+  <p class="hint">Every request this assistant sends to another site, in this visit: the exact text and your answer on the card. Nothing else about you or this page is sent.</p>
+  <ul id="sent-log"><li id="sent-empty" class="hint">Nothing sent yet.</li></ul></details>
 </section>
 
 <section id="limits"><h2>What it can't do</h2>
