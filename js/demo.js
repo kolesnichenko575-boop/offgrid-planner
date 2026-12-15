@@ -26,7 +26,7 @@ export const SVITLO_PEER = {
   ],
 };
 
-const parse = (s) => { try { return JSON.parse(s); } catch { return s; } };
+const parse = (s) => { try { const v = JSON.parse(s); return typeof v === "string" && /^\s*[[{]/.test(v) ? parse(v) : v; } catch { return s; } };
 /** A website action's receipt carries its result; a partner agent's reply carries text. */
 function unwrap(x) {
   if (x && typeof x === "object") {
@@ -37,7 +37,7 @@ function unwrap(x) {
   return x;
 }
 
-function turn(messages, tools, scripts) {
+export function turn(messages, tools, scripts) {
   let start = messages.length - 1;
   while (start >= 0 && messages[start].role !== "user") start--;
   const after = messages.slice(start + 1);

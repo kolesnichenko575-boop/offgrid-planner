@@ -1,7 +1,7 @@
 // Off-Grid Planner's keyless demo: read the plan, switch the weather to overcast through
 // a real site action (the Undo bar appears), ask Svitlo Planner on its own site (after the
 // consent card) about one long night, then answer with the page's own numbers.
-import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js";
+import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=3";
 import { plan } from "./core.js";
 import { store } from "./store.js";
 
