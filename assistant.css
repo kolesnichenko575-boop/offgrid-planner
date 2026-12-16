@@ -101,3 +101,7 @@ body > dialog button { margin-right: 8px; }
 @media (prefers-color-scheme: dark) {
   #agent-app { --ns-bg:#1b1e24; --ns-fg:#e8eaee; --ns-panelbg:#1b1e24; --ns-msgbg:#242831; --ns-border:#2c313a; --ns-muted:#a3aab6; }
 }
+.ns-verify{margin:.3rem 0 .6rem;padding:.4rem .6rem;border-radius:8px;font-size:.88rem;border:1px solid #c9d8cf;background:#eef6f1;color:#173c2e}
+.ns-verify-mismatch{background:#fdecea;border-color:#f1b5ae;color:#7a1d12}
+.ns-verify-partly,.ns-verify-unchecked{background:#fff7e6;border-color:#f0d7a1;color:#5c4100}
+#sent-log .verify{color:#475b52}
