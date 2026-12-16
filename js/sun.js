@@ -58,8 +58,14 @@ export async function fetchSun(placeText, { fetchImpl = globalThis.fetch, days =
   let place = parseCoords(text);
   let label = place ? `${round1(place.lat)}, ${round1(place.lon)}` : "";
   if (!place) {
-    const q = new URLSearchParams({ name: text, count: "1", language: "en", format: "json" });
-    const hit = (await getJson(fetchImpl, `${GEOCODE_URL}?${q}`, "look up the place", timeoutMs))?.results?.[0];
+    // Open-Meteo matches a name in the language asked for, so "Одеса" needs uk or ru.
+    const langs = /[^\u0000-\u024f]/.test(text) ? ["uk", "ru", "en"] : ["en"];
+    let hit = null;
+    for (const language of langs) {
+      const q = new URLSearchParams({ name: text, count: "1", language, format: "json" });
+      hit = (await getJson(fetchImpl, `${GEOCODE_URL}?${q}`, "look up the place", timeoutMs))?.results?.[0];
+      if (hit) break;
+    }
     if (!hit) throw new Error(`No place called "${text}" found. Try a bigger town nearby, or coordinates.`);
     place = { lat: hit.latitude, lon: hit.longitude };
     label = [hit.name, hit.country_code].filter(Boolean).join(", ");

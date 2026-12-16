@@ -66,3 +66,12 @@ test("a bad day in the middle keeps the dates in step; no coordinates stay empty
   assert.deepEqual(s.dates, ["d1", "d2"]);
   assert.equal(s.lat, null);
 });
+test("a Cyrillic town name is looked up in Ukrainian", async () => {
+  const calls = [];
+  const f = async (url) => { calls.push(url); return url.includes("geocoding")
+    ? { ok: true, json: async () => (url.includes("language=uk") ? { results: [{ name: "Одеса", country_code: "UA", latitude: 46.49, longitude: 30.74 }] } : {}) }
+    : { ok: true, json: async () => ({ daily: { time: ["d"], shortwave_radiation_sum: [3.6] } }) }; };
+  const sun = await fetchSun("Одеса", { fetchImpl: f });
+  assert.equal(sun.place, "Одеса, UA");
+  assert.match(calls[0], /language=uk/);
+});
