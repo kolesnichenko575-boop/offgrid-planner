@@ -66,9 +66,9 @@
 
 <details id="how"><summary>How it's worked out</summary>
 <ul>
-<li>Usable battery = capacity × 90 % for LiFePO4, × 50 % for lead-acid, so the battery is not damaged.</li>
-<li>Used per day = sum of watts × hours ÷ 90 % (inverter and converter losses).</li>
-<li>Solar per day = panel watts × peak sun hours × 75 % (heat, dirt, angle, controller).</li>
+<li>Usable battery = capacity × 90 % for LiFePO4, × 50 % for lead-acid, so the battery is not damaged. Source: <a href="https://www.victronenergy.com/knowledge-articles/2015/3/30/batteries-lithium-ion-vs-agm" rel="noopener">Victron Energy, lithium-ion vs lead-acid</a> (safe depth of discharge: lead-acid 50 %, lithium up to 98 %, 80 % preferred; we use 90 %). Checked 16 Dec 2026.</li>
+<li>Used per day = sum of watts × hours ÷ 90 % (inverter and converter losses; small inverters lose more at light loads than their peak rating says).</li>
+<li>Solar per day = panel watts × peak sun hours × 75 % (heat, dirt, angle, controller). That is more cautious than the 14 % default losses in <a href="https://www.nrel.gov/docs/fy14osti/62641.pdf" rel="noopener">NREL PVWatts</a>, because van and boat panels lie flat and run hot. Checked 16 Dec 2026.</li>
 <li>Each day: charge + solar + charging − use, never above full or below empty. This is a daily balance, so it does not show the dip at night.</li>
 <li>With "7-day forecast", each day uses its own peak sun hours: Open-Meteo's daily shortwave radiation on flat ground, MJ/m² ÷ 3.6 = kWh/m² = peak sun hours. Flat is how panels lie on a van or a boat; tilted panels get more in winter, so this errs on the safe side. <a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0).</li>
 <li>The three fixed choices (1, 3, 5 sun hours) are rough. For your exact place and month, see <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/" rel="noopener">PVGIS</a> (EU Joint Research Centre).</li>
@@ -76,12 +76,12 @@
 </details>
 
 <section id="partners"><h2>Other sites it can ask</h2>
-<p>With your OK on a card each time, the assistant can ask two partner sites. Only the question is sent, never your plan.</p>
+<p>With your OK on a card each time, the assistant can ask two partner sites. Only the question is sent, never your plan. Their answers are checked by code before you rely on them: a calculator we know is worked out again here, and every other number must come from the tools the partner ran. You see ✓ checked, ◐ partly checked or ✗ does not match under the answer.</p>
 <ul>
 <li><a href="https://kolesnichenko575-boop.github.io/svitlo-planner/">Svitlo Planner</a>: how long one battery runs one load, for a single night or outage.</li>
 <li><a href="https://power-corner.mddatatools.com/">Power Corner</a> (demo shop): portable power stations to add, with capacity and max output.</li>
 </ul>
-<p class="hint">Other sites can ask Off-Grid Planner too: its read-only actions (estimate_days, typical_loads) are shared through its action bridge.</p>
+<p class="hint">Other sites can ask Off-Grid Planner too: its read-only actions (estimate_days, sun_forecast, typical_loads) are shared through its action bridge.</p>
 </section>
 
 <section id="assistant" aria-label="Assistant">
