@@ -16,7 +16,7 @@ export const RECHECK = {
     if (!(cap > 0 && load > 0)) return null;
     const soc = Number(a?.socPercent ?? 100), min = Number(a?.minSocPercent ?? 10);
     return { value: Math.round(Math.max(0, cap * (soc - min) / 100 * 0.9 / load) * 10) / 10, unit: "h",
-      inputs: `${cap} Wh, ${load} W` };
+      inputs: `${cap} Wh, ${load} W`, known: [soc, min, 90] }; // the formula's own assumptions may be quoted
   },
 };
 
@@ -50,8 +50,9 @@ export function checkAnswer(answer, tools, request = "") {
     const r = f && f(t.args);
     if (r) rechecks.push({ ...r, tool: t.tool });
   }
+  const formulaKnown = rechecks.flatMap((r) => r.known ?? []);
   const matched = [], mismatched = [], untraced = [];
-  const known = [...tools.flatMap((t) => [...allNumbers(JSON.stringify(t.args ?? {})), ...allNumbers(t.resultPreview)]), ...allNumbers(request)];
+  const known = [...tools.flatMap((t) => [...allNumbers(JSON.stringify(t.args ?? {})), ...allNumbers(t.resultPreview)]), ...allNumbers(request), ...formulaKnown];
   for (const n of claimed) {
     const re = rechecks.find((r) => r.unit === n.unit);
     if (re) { (close(n.value, re.value) ? matched : mismatched).push({ ...n, expected: re.value, inputs: re.inputs }); continue; }

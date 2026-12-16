@@ -9,7 +9,7 @@ test("units are read, kWh becomes Wh", () => {
   assert.deepEqual(numbersWithUnits("2.3 kWh at 45 W runs 6,4 hours").map((n) => [n.value, n.unit]), [[2300, "wh"], [45, "w"], [6.4, "h"]]);
 });
 test("a right answer is checked by code, with Svitlo's formula worked out again", () => {
-  const v = checkAnswer("1024 Wh at 130 W runs about 6.4 h. That covers a 4-hour outage.", [tool], "How long does 1024 Wh run 130 W? Outage 4 h.");
+  const v = checkAnswer("1024 Wh at 130 W runs about 6.4 h (inverter efficiency 90 %, stops at the 10 % reserve). That covers a 4-hour outage.", [tool], "How long does 1024 Wh run 130 W? Outage 4 h.");
   assert.equal(v.status, "checked");
   assert.equal(v.rechecked, true);
   assert.match(describe(v, "Svitlo Planner"), /^✓ Checked by code/);

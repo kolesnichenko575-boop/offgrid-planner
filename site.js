@@ -44,7 +44,7 @@ export class AssistantMount {
       AssistantMount.defaultConsent = booted.engine.onConsent;
       booted.engine.onConsent = AssistantMount.consent;
       // Partner answers are checked by code against the tools the partner ran.
-      import("./js/verify.js?v=1").then((v) => v.watchPartnerAnswers(booted.engine, v.showVerdict)).catch(() => {});
+      import("./js/verify.js?v=2").then((v) => v.watchPartnerAnswers(booted.engine, v.showVerdict)).catch(() => {});
       const needsKey = AssistantMount.needsKey(booted.engine);
       status.textContent = needsKey
         ? "Assistant needs your AI provider key. Add it in AI model settings below."

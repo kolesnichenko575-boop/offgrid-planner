@@ -1,5 +1,5 @@
 // Network first, cache as fallback: always fresh when online, still opens offline.
-const CACHE = "offgrid-v4";
+const CACHE = "offgrid-v5";
 const CORE = ["./", "index.html", "styles.css", "assistant.css", "site.js", "js/page.js", "js/core.js", "js/store.js", "js/sun.js", "js/verify.js", "site-actions.js", "icon.svg", "manifest.webmanifest"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k))))); self.clients.claim(); });
