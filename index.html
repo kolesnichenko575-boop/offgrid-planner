@@ -50,7 +50,10 @@
 <label>Type <select name="chemistry"><option value="lifepo4">LiFePO4 (lithium)</option><option value="agm">AGM / lead-acid</option></select></label>
 <label>Charge now, % <input name="socPct" type="number" min="0" max="100" step="1"></label>
 <label>Solar panels, W <input name="solarW" type="number" min="0" step="10"></label>
-<label>Weather <select name="weather"><option value="overcast">Overcast or winter (1 sun hour)</option><option value="mixed">Mixed (3 sun hours)</option><option value="sunny">Sunny summer (5 sun hours)</option></select></label>
+<label>Weather <select name="weather"><option value="overcast">Overcast or winter (1 sun hour)</option><option value="mixed">Mixed (3 sun hours)</option><option value="sunny">Sunny summer (5 sun hours)</option><option value="forecast">7-day forecast for my place</option></select></label>
+<div class="place"><label>Your place <input id="place" placeholder="Town, or 46.48, 30.72" autocomplete="off"></label>
+<button type="button" id="get-sun">Get 7-day sun</button>
+<p id="sun-status" class="hint" aria-live="polite">Live sun from Open-Meteo. Only the place name and a position rounded to about 10 km are sent.</p></div>
 <label>From driving, shore power or generator, Wh per day <input name="chargeWhPerDay" type="number" min="0" step="10"></label>
 </form></section>
 
@@ -67,7 +70,8 @@
 <li>Used per day = sum of watts × hours ÷ 90 % (inverter and converter losses).</li>
 <li>Solar per day = panel watts × peak sun hours × 75 % (heat, dirt, angle, controller).</li>
 <li>Each day: charge + solar + charging − use, never above full or below empty. This is a daily balance, so it does not show the dip at night.</li>
-<li>Peak sun hours here are rough. For your exact place and month, look them up in <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/" rel="noopener">PVGIS</a> (EU Joint Research Centre).</li>
+<li>With "7-day forecast", each day uses its own peak sun hours: Open-Meteo's daily shortwave radiation on flat ground, MJ/m² ÷ 3.6 = kWh/m² = peak sun hours. Flat is how panels lie on a van or a boat; tilted panels get more in winter, so this errs on the safe side. <a href="https://open-meteo.com/" rel="noopener">Weather data by Open-Meteo.com</a> (CC BY 4.0).</li>
+<li>The three fixed choices (1, 3, 5 sun hours) are rough. For your exact place and month, see <a href="https://re.jrc.ec.europa.eu/pvg_tools/en/" rel="noopener">PVGIS</a> (EU Joint Research Centre).</li>
 </ul>
 </details>
 

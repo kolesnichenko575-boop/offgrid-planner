@@ -15,7 +15,7 @@
         "boats"
       ],
       "sample_queries": [
-        "200 Ah lithium, 400 W of solar, a 12 V fridge and Starlink. How many cloudy days can I stay off-grid?",
+        "200 Ah lithium, 400 W of solar, a 12 V fridge and Starlink, near Lofoten. How many days will it last with this week's sun?",
         "I'm on a sailboat with 400 Ah AGM and 300 W of panels. Is that enough for a week at anchor?",
         "What if I drive 2 hours a day with a 30 A DC-DC charger?",
         "Which power station would I add to get through 3 cloudy days?"
@@ -80,9 +80,11 @@
       "get_plan",
       "estimate_days",
       "typical_loads",
+      "sun_forecast",
       "set_system",
       "set_devices",
-      "use_preset"
+      "use_preset",
+      "use_sun_forecast"
     ]
   }
 }

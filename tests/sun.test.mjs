@@ -1,0 +1,52 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { fetchSun, sunHoursFrom, parseCoords } from "../js/sun.js";
+import { plan, PRESETS, cleanSystem } from "../js/core.js";
+
+const fakeFetch = (calls) => async (url) => {
+  calls.push(url);
+  if (url.includes("geocoding")) return { ok: true, json: async () => ({ results: [{ name: "Odesa", country_code: "UA", latitude: 46.47747, longitude: 30.73262 }] }) };
+  return { ok: true, json: async () => ({ daily: { time: ["2026-12-16", "2026-12-17", "2026-12-18"], shortwave_radiation_sum: [3.6, 1.8, null] } }) };
+};
+
+test("MJ/m² ÷ 3.6 = peak sun hours; stops at the first missing day", () => {
+  assert.deepEqual(sunHoursFrom({ daily: { time: ["a", "b", "c"], shortwave_radiation_sum: [7.2, 3.6, null] } }), { hours: [2, 1], dates: ["a", "b"] });
+});
+test("coordinates are recognised", () => {
+  assert.deepEqual(parseCoords("46.48, 30.72"), { lat: 46.48, lon: 30.72 });
+  assert.equal(parseCoords("Odesa"), null);
+});
+test("place name → geocode → forecast at a position rounded to 0.1°", async () => {
+  const calls = [];
+  const sun = await fetchSun("Odesa", { fetchImpl: fakeFetch(calls), now: () => new Date("2026-12-16T12:00:00Z") });
+  assert.equal(calls.length, 2);
+  assert.match(calls[1], /latitude=46\.5&longitude=30\.7/);
+  assert.match(calls[1], /shortwave_radiation_sum/);
+  assert.deepEqual({ place: sun.place, lat: sun.lat, hours: sun.hours }, { place: "Odesa, UA", lat: 46.5, hours: [1, 0.5] });
+});
+test("coordinates skip the place lookup", async () => {
+  const calls = [];
+  await fetchSun("60.1, 24.9", { fetchImpl: fakeFetch(calls) });
+  assert.equal(calls.length, 1);
+});
+test("unknown place gives a plain error", async () => {
+  await assert.rejects(fetchSun("zzzz", { fetchImpl: async () => ({ ok: true, json: async () => ({}) }) }), /No place called/);
+});
+test("the plan uses each forecast day's own sun", () => {
+  const sun = { place: "Odesa, UA", lat: 46.5, lon: 30.7, hours: [0.5, 0.5, 4, 4, 4, 4, 4], dates: [] };
+  const p = plan({ ...PRESETS.van.system, weather: "forecast", sun }, PRESETS.van.devices);
+  assert.equal(p.days[0].sunHours, 0.5);
+  assert.equal(p.days[2].sunHours, 4);
+  // day 1: 400 W x 0.5 h x 0.75 = 150 Wh in, 1036 out → 2304 - 886 = 1418 → 62 %
+  assert.equal(p.days[0].endPct, 62);
+  assert.equal(p.sunSource.source, "Open-Meteo");
+  assert.match(p.verdict, /forecast for Odesa/);
+});
+test("forecast chosen without data falls back to the rough choice", () => {
+  assert.equal(cleanSystem({ weather: "forecast" }).weather, "mixed");
+});
+test("a short forecast repeats its last day", () => {
+  const p = plan({ ...PRESETS.van.system, weather: "forecast", sun: { hours: [5] } }, PRESETS.van.devices);
+  assert.equal(p.days[6].sunHours, 5);
+  assert.equal(p.sustainable, true);
+});

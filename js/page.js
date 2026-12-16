@@ -1,6 +1,7 @@
 // Draws the planner and keeps the form, the device table and the result in step.
 import { plan, TYPICAL, ahToWh } from "./core.js";
 import { store } from "./store.js";
+import { fetchSun, ATTRIBUTION } from "./sun.js";
 
 const $ = (s) => document.querySelector(s);
 const sys = $("#sys");
@@ -17,7 +18,14 @@ function render(state) {
   $("#s-in").textContent = wh(p.inWhPerDay);
   $("#s-net").textContent = `${p.netWhPerDay >= 0 ? "+" : "−"}${wh(Math.abs(p.netWhPerDay))}`;
   $("#s-nosun").textContent = p.noSunDays === null ? "–" : `${p.noSunDays} days`;
-  $("#bars").innerHTML = p.days.map((d) => `<div class="bar"><i style="height:${d.endPct}%" class="${d.endPct < 20 ? "low" : ""}"></i><b>${d.endPct}%</b><small>Day ${d.day}</small></div>`).join("");
+  const dayName = (d) => d.date ? new Date(`${d.date}T12:00:00`).toLocaleDateString("en-GB", { weekday: "short", day: "numeric" }) : `Day ${d.day}`;
+  $("#bars").innerHTML = p.days.map((d) => `<div class="bar"><i style="height:${d.endPct}%" class="${d.endPct < 20 ? "low" : ""}"></i><b>${d.endPct}%</b><small>${esc(dayName(d))}${p.sunSource ? `<br>☀ ${d.sunHours} h` : ""}</small></div>`).join("");
+  const sun = state.system.sun;
+  if (sun && !sunBusy) {
+    const when = sun.fetchedAt ? new Date(sun.fetchedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
+    $("#sun-status").textContent = `${p.sunSource ? "Using" : "Loaded (pick “7-day forecast” to use it)"}: Open-Meteo forecast for ${sun.place} (${sun.lat}, ${sun.lon}), fetched ${when}. Peak sun hours: ${sun.hours.join(" · ")}. ${ATTRIBUTION}.`;
+    if (document.activeElement !== $("#place") && !$("#place").value) $("#place").value = sun.place;
+  }
   $("#tip").textContent = p.biggest && !p.sustainable && p.useWhPerDay > 0
     ? `Biggest use: ${p.biggest.name}, ${wh(p.biggest.whPerDay)} a day (${Math.round(p.biggest.whPerDay / p.useWhPerDay * 100)} % of the total).` : "";
   for (const [k, v] of Object.entries(state.system)) if (sys.elements[k] && document.activeElement !== sys.elements[k]) sys.elements[k].value = v;
@@ -42,6 +50,29 @@ sys.addEventListener("input", (e) => {
     return;
   }
   if (e.target.name) store.setSystem({ [e.target.name]: e.target.value });
+});
+let sunBusy = false;
+async function getSun() {
+  const placeText = $("#place").value;
+  sunBusy = true; $("#get-sun").disabled = true;
+  $("#sun-status").textContent = "Asking Open-Meteo…";
+  try {
+    const sun = await fetchSun(placeText);
+    const before = store.snapshot();
+    sunBusy = false;
+    store.setSystem({ weather: "forecast", sun });
+    offer(before, `Using the sun forecast for ${sun.place}.`);
+  } catch (err) {
+    sunBusy = false;
+    $("#sun-status").textContent = `${err.message} The fixed weather choice still works without a connection.`;
+  } finally { $("#get-sun").disabled = false; }
+}
+$("#get-sun").addEventListener("click", getSun);
+$("#place").addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); getSun(); } });
+sys.addEventListener("change", (e) => {
+  if (e.target.name === "weather" && e.target.value === "forecast" && !store.get().system.sun) {
+    $("#sun-status").textContent = "Type your place and press “Get 7-day sun”."; $("#place").focus();
+  }
 });
 $("#devices").addEventListener("input", (e) => {
   const tr = e.target.closest("tr"); if (!tr) return;

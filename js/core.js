@@ -15,6 +15,7 @@ export const WEATHER = {
   overcast: { label: "Overcast or winter", sunHours: 1 },
   mixed: { label: "Mixed sun and cloud", sunHours: 3 },
   sunny: { label: "Sunny summer day", sunHours: 5 },
+  forecast: { label: "7-day forecast for a place", sunHours: null },
 };
 
 /** Typical loads, labelled as typical. Average watts, not peak. */
@@ -43,9 +44,23 @@ const num = (x, lo, hi) => { const n = Number(x); return Number.isFinite(n) ? Ma
 /** Clean a system description, so the assistant cannot put nonsense on the page. */
 export function cleanSystem(s = {}) {
   const chemistry = Object.hasOwn(CHEMISTRY, s.chemistry) ? s.chemistry : "lifepo4";
-  const weather = Object.hasOwn(WEATHER, s.weather) ? s.weather : "mixed";
-  return { capacityWh: num(s.capacityWh, 0, 100000), chemistry, socPct: num(s.socPct ?? 100, 0, 100),
+  const sun = cleanSun(s.sun);
+  let weather = Object.hasOwn(WEATHER, s.weather) ? s.weather : "mixed";
+  if (weather === "forecast" && !sun) weather = "mixed"; // no forecast loaded: fall back
+  const out = { capacityWh: num(s.capacityWh, 0, 100000), chemistry, socPct: num(s.socPct ?? 100, 0, 100),
     solarW: num(s.solarW, 0, 20000), weather, chargeWhPerDay: num(s.chargeWhPerDay, 0, 50000) };
+  if (sun) out.sun = sun; // kept even when another weather is picked, so it can be picked again
+  return out;
+}
+
+/** A sun forecast as fetched from Open-Meteo by js/sun.js: place, rounded position, 1-16 days of peak sun hours. */
+export function cleanSun(sun) {
+  if (!sun || !Array.isArray(sun.hours)) return null;
+  const hours = sun.hours.slice(0, 16).map((h) => Number(h)).filter((h) => Number.isFinite(h) && h >= 0 && h <= 12).map((h) => Math.round(h * 100) / 100);
+  if (!hours.length) return null;
+  return { place: String(sun.place ?? "").slice(0, 80), lat: r1(num(sun.lat, -90, 90)), lon: r1(num(sun.lon, -180, 180)), hours,
+    dates: Array.isArray(sun.dates) ? sun.dates.slice(0, hours.length).map((d) => String(d).slice(0, 10)) : [],
+    fetchedAt: String(sun.fetchedAt ?? "").slice(0, 30), source: "Open-Meteo" };
 }
 export function cleanDevices(list = []) {
   return (Array.isArray(list) ? list : []).slice(0, 30).map((d) => ({
@@ -62,31 +77,40 @@ export function plan(systemIn, devicesIn, days = 7) {
   const system = cleanSystem(systemIn), devices = cleanDevices(devicesIn);
   const usableWh = system.capacityWh * CHEMISTRY[system.chemistry].usable;
   const useWh = devices.reduce((s, d) => s + d.watts * d.hours, 0) / EFFICIENCY;
-  const sunHours = WEATHER[system.weather].sunHours;
-  const solarWh = system.solarW * sunHours * SOLAR_DERATE;
-  const inWh = solarWh + system.chargeWhPerDay;
-  const netWh = inWh - useWh;
-  let stored = usableWh * system.socPct / 100;
-  const rows = [];
-  let emptyDay = null;
-  for (let day = 1; day <= days; day++) {
-    const start = stored;
-    stored = Math.min(usableWh, Math.max(0, stored + netWh));
-    if (stored <= 0 && emptyDay === null) emptyDay = day;
-    rows.push({ day, startPct: usableWh ? Math.round(start / usableWh * 100) : 0, endPct: usableWh ? Math.round(stored / usableWh * 100) : 0 });
-  }
+  const forecast = system.weather === "forecast" ? system.sun : null;
+  const sunOn = (day) => forecast ? forecast.hours[Math.min(day, forecast.hours.length) - 1] : WEATHER[system.weather].sunHours;
+  const netOn = (day) => system.solarW * sunOn(day) * SOLAR_DERATE + system.chargeWhPerDay - useWh;
   const startWh = usableWh * system.socPct / 100;
-  const autonomyDays = netWh >= 0 ? null : r1(startWh / -netWh);
+  let stored = startWh;
+  const rows = [];
+  let emptyDay = null, autonomyDays = null, sumNet = 0, sumSolar = 0;
+  for (let day = 1; day <= days; day++) {
+    const start = stored, net = netOn(day);
+    sumNet += net; sumSolar += system.solarW * sunOn(day) * SOLAR_DERATE;
+    stored = Math.min(usableWh, Math.max(0, stored + net));
+    if (stored <= 0 && emptyDay === null) { emptyDay = day; if (useWh > 0 && usableWh > 0) autonomyDays = r1(day - 1 + start / -net); }
+    rows.push({ day, sunHours: sunOn(day), date: forecast?.dates[day - 1] ?? null,
+      startPct: usableWh ? Math.round(start / usableWh * 100) : 0, endPct: usableWh ? Math.round(stored / usableWh * 100) : 0 });
+  }
+  const solarWh = sumSolar / days, netWh = sumNet / days, inWh = solarWh + system.chargeWhPerDay;
+  // Not empty inside the window: with a fixed weather it is exact; with a forecast,
+  // carry on at the week's average.
+  if (autonomyDays === null && netWh < 0 && useWh > 0) autonomyDays = forecast ? r1(days + stored / -netWh) : r1(startWh / -netWh);
+  const sustainable = useWh > 0 && netWh >= 0 && emptyDay === null;
+  if (sustainable) autonomyDays = null;
   const noSunDays = useWh > 0 ? r1(startWh / useWh) : null;
   const biggest = devices.map((d) => ({ ...d, wh: d.watts * d.hours / EFFICIENCY })).sort((a, b) => b.wh - a.wh)[0] ?? null;
+  const where = forecast ? `with this week's sun forecast for ${forecast.place || "your place"}` : "in this weather";
   const verdict = useWh === 0 ? "Add the devices you use." : usableWh === 0 ? "Add your battery size."
-    : netWh >= 0 ? "Sustainable in this weather: solar and charging cover your daily use."
-    : autonomyDays >= days ? `Lasts about ${autonomyDays} days in this weather.`
-    : `Battery runs out in about ${autonomyDays} days in this weather.`;
+    : sustainable ? `Sustainable ${where}: solar and charging cover your daily use.`
+    : autonomyDays >= days ? `Lasts about ${autonomyDays} days ${where}.`
+    : `Battery runs out in about ${autonomyDays} days ${where}.`;
   return { system, devices, usableWh: Math.round(usableWh), useWhPerDay: Math.round(useWh), solarWhPerDay: Math.round(solarWh),
-    inWhPerDay: Math.round(inWh), netWhPerDay: Math.round(netWh), sustainable: useWh > 0 && netWh >= 0, autonomyDays, noSunDays,
+    inWhPerDay: Math.round(inWh), netWhPerDay: Math.round(netWh), sustainable, autonomyDays, noSunDays,
     emptyDay, days: rows, biggest: biggest && { name: biggest.name, whPerDay: Math.round(biggest.wh) }, verdict,
-    assumptions: { efficiency: EFFICIENCY, solarDerate: SOLAR_DERATE, usable: CHEMISTRY[system.chemistry].usable, sunHours } };
+    sunSource: forecast ? { source: "Open-Meteo", place: forecast.place, lat: forecast.lat, lon: forecast.lon, fetchedAt: forecast.fetchedAt } : null,
+    assumptions: { efficiency: EFFICIENCY, solarDerate: SOLAR_DERATE, usable: CHEMISTRY[system.chemistry].usable,
+      sunHours: forecast ? "per day from the forecast" : WEATHER[system.weather].sunHours } };
 }
 
 /** Battery size from amp-hours and volts, as printed on the battery. */

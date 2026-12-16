@@ -38,3 +38,7 @@ footer{color:var(--muted);font-size:.9rem;text-align:center;margin:1.5rem 0}
  .devices td{border:0;padding:0}.devices td:first-child{grid-column:1/-1}.devices td:nth-child(4){align-self:center}
  #assistant-open{width:100%}}
 .secondary{background:transparent;color:var(--brand);border:2px solid var(--brand);margin-left:.4rem}
+.place{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.4rem .8rem;align-items:flex-end}
+.place label{flex:1 1 220px}
+.place .hint{flex-basis:100%;margin:0}
+.bar small{line-height:1.2}

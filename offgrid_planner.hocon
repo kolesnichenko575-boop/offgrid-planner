@@ -3,7 +3,7 @@
     "metadata": {
         "description": "Works out how many days a camper van, boat or cabin battery lasts with its solar, from plain code on the page; asks Svitlo Planner and Power Corner after consent.",
         "sample_queries": [
-            "200 Ah lithium, 400 W of solar, a 12 V fridge and Starlink. How many cloudy days can I stay off-grid?",
+            "200 Ah lithium, 400 W of solar, a 12 V fridge and Starlink, near Lofoten. How many days will it last with this week's sun?",
             "I'm on a sailboat with 400 Ah AGM and 300 W of panels. Is that enough for a week at anchor?",
             "What if I drive 2 hours a day with a 30 A DC-DC charger?",
             "Which power station would I add to get through 3 cloudy days?"
@@ -57,13 +57,14 @@ How to work:
 - Read the plan with website_get_plan first in each turn.
 - When the visitor describes their setup, change only what they said: website_set_system for battery, charge, solar, weather and daily charging; website_set_devices with the whole device list. Amp-hours x volts = Wh (12.8 V for 12 V lithium, 12 V for lead-acid). For devices without watts, read website_typical_loads.
 - For "what if" questions that should not change the page, use website_estimate_days.
+- When the visitor names a place (town or coordinates), use website_use_sun_forecast to load the live 7-day sun from Open-Meteo, then give each day's result. For a place you should not put on the page, use website_sun_forecast. Say the sun data is by Open-Meteo.
 - After a change, give the verdict, days, daily use and net from the result, and say the visitor can undo it with one tap.
 - For a single night or outage on one battery, you may ask Svitlo Planner (svitlo_planner_svitlo_planner), for example "How long does 2304 Wh run 45 W? Outage 12 h."
 - When the plan falls short and the visitor asks what to add, you may ask Power Corner (power_corner) which portable stations it lists. It is a demo shop with made-up prices; say so.
 {partner_rules}
 {cruse_rules}
 """,
-            "tools": ["website_get_plan", "website_estimate_days", "website_typical_loads", "website_set_system", "website_set_devices", "website_use_preset",
+            "tools": ["website_get_plan", "website_estimate_days", "website_typical_loads", "website_sun_forecast", "website_set_system", "website_set_devices", "website_use_preset", "website_use_sun_forecast",
                 "https://kolesnichenko575-boop.github.io/svitlo-planner/svitlo_planner", "https://power-corner.mddatatools.com/power_corner"]
         },
 
@@ -119,7 +120,7 @@ How to work:
                                         "mixed",
                                         "sunny"
                                     ],
-                                    "description": "overcast = 1 peak sun hour, mixed = 3, sunny = 5."
+                                    "description": "overcast = 1 peak sun hour, mixed = 3, sunny = 5. For a real forecast use use_sun_forecast instead."
                                 },
                                 "chargeWhPerDay": {
                                     "type": "number",
@@ -174,10 +175,50 @@ How to work:
             }
         },
         {
+            "name": "website_sun_forecast",
+            "toolbox": "website_sun_forecast",
+            "function": {
+                "description": "Reads only. Look up the next 7 days of peak sun hours for a place from Open-Meteo (live data, no key). Changes nothing; partner sites may call it. Only the place name and a position rounded to 0.1 degree are sent. Weather data by Open-Meteo.com (CC BY 4.0).",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "place": {
+                            "type": "string",
+                            "description": "Town (\"Odesa\", \"Lofoten\") or coordinates \"46.48, 30.72\"."
+                        }
+                    },
+                    "required": [
+                        "place"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        {
+            "name": "website_use_sun_forecast",
+            "toolbox": "website_use_sun_forecast",
+            "function": {
+                "description": "Changes the planner on the visitor's page only. Fetch the 7-day sun forecast for the visitor's place from Open-Meteo and use it on this page instead of the rough weather choice. Then explain the day-by-day result.",
+                "parameters": {
+                    "type": "object",
+                    "properties": {
+                        "place": {
+                            "type": "string",
+                            "description": "Town (\"Odesa\", \"Lofoten\") or coordinates \"46.48, 30.72\"."
+                        }
+                    },
+                    "required": [
+                        "place"
+                    ],
+                    "additionalProperties": false
+                }
+            }
+        },
+        {
             "name": "website_set_system",
             "toolbox": "website_set_system",
             "function": {
-                "description": "Changes the planner on the visitor's page only. Change the visitor's battery, charge, solar, weather or daily charging on this page. Give only the fields to change. The page shows the change at once, and the visitor can undo it with one tap.",
+                "description": "Changes the planner on the visitor's page only. Change the visitor's battery, charge, solar, weather or daily charging on this page. Give only the fields to change.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -208,7 +249,7 @@ How to work:
                                 "mixed",
                                 "sunny"
                             ],
-                            "description": "overcast = 1 peak sun hour, mixed = 3, sunny = 5."
+                            "description": "overcast = 1 peak sun hour, mixed = 3, sunny = 5. For a real forecast use use_sun_forecast instead."
                         },
                         "chargeWhPerDay": {
                             "type": "number",
@@ -223,7 +264,7 @@ How to work:
             "name": "website_set_devices",
             "toolbox": "website_set_devices",
             "function": {
-                "description": "Changes the planner on the visitor's page only. Replace the visitor's device list on this page. Send the whole list, with average watts and hours per day for each. The page shows the change at once, and the visitor can undo it with one tap.",
+                "description": "Changes the planner on the visitor's page only. Replace the visitor's device list on this page. Send the whole list, with average watts and hours per day for each.",
                 "parameters": {
                     "type": "object",
                     "properties": {
@@ -264,7 +305,7 @@ How to work:
             "name": "website_use_preset",
             "toolbox": "website_use_preset",
             "function": {
-                "description": "Changes the planner on the visitor's page only. Load a starting setup on this page: van (camper van), boat (sailboat at anchor) or cabin (off-grid cabin). The page shows the change at once, and the visitor can undo it with one tap.",
+                "description": "Changes the planner on the visitor's page only. Load a starting setup on this page: van (camper van), boat (sailboat at anchor) or cabin (off-grid cabin).",
                 "parameters": {
                     "type": "object",
                     "properties": {
