@@ -20,27 +20,56 @@ export const RECHECK = {
   },
 };
 
-const UNIT = String.raw`(kwh|wh|w|h|hours?|hrs?|days?|%)`;
+const UNIT = String.raw`(kwh|kw|wh|w|h|hours?|hrs?|days?|%)`;
 const NUM_UNIT = new RegExp(String.raw`(-?\d+(?:[.,]\d+)?)\s*${UNIT}(?![a-z])`, "gi");
 const normUnit = (u) => { u = u.toLowerCase(); return u.startsWith("hour") || u.startsWith("hr") ? "h" : u.startsWith("day") ? "day" : u; };
 
-/** Numbers with a unit in a text: [{value, unit, text}]. kWh is turned into Wh. */
+/** Numbers with a unit in a text: [{value, unit, text}]. kWh becomes Wh, kW becomes W. */
 export function numbersWithUnits(text) {
   const out = [];
   for (const m of String(text ?? "").matchAll(NUM_UNIT)) {
     let value = Number(m[1].replace(",", ".")), unit = normUnit(m[2]);
     if (unit === "kwh") { value *= 1000; unit = "wh"; }
+    if (unit === "kw") { value *= 1000; unit = "w"; }
     out.push({ value, unit, text: m[0] });
   }
   return out;
 }
-/** Every plain number in a text (tool inputs and results are JSON). */
-const allNumbers = (text) => [...String(text ?? "").matchAll(/-?\d+(?:\.\d+)?/g)].map((m) => Number(m[0]));
-const close = (a, b) => Math.abs(a - b) <= Math.max(0.051, Math.abs(b) * 0.01) || Math.abs(a - b * 1000) < 1 || Math.abs(a * 1000 - b) < 1;
+
+/** The unit a JSON field holds, from its name: capacityWh, loadW, runtimeHours, socPercent, autonomyDays. */
+export function unitOfKey(key) {
+  const k = String(key);
+  if (/wh$/i.test(k) || /WhPer/.test(k)) return "wh";
+  if (/W$/.test(k) || /watts?$/i.test(k)) return "w";
+  if (/hours?$/i.test(k) || /Hrs?$/.test(k)) return "h";
+  if (/(percent|pct)$/i.test(k)) return "%";
+  if (/days?$/i.test(k)) return "day";
+  return null;
+}
+/** Numbers in JSON-ish text with the unit of their field: [{value, unit}]. */
+function fieldNumbers(text) {
+  const out = [];
+  for (const m of String(text ?? "").matchAll(/"([A-Za-z_]\w*)"\s*:\s*(-?\d+(?:\.\d+)?)/g)) {
+    const unit = unitOfKey(m[1]);
+    if (unit) out.push({ value: Number(m[2]), unit });
+  }
+  return out;
+}
+/** Same number, allowing the rounding people and models do (6.4 h → "about 6 h" or "6.5 h"). */
+function close(claimed, actual) {
+  const d = Math.abs(claimed - actual);
+  if (d <= Math.max(0.051, Math.abs(actual) * 0.01)) return true;
+  const roundedTo = Number.isInteger(claimed) ? 1 : Number.isInteger(claimed * 2) ? 0.5 : 0.1;
+  return d <= roundedTo / 2 + 1e-9 || (Math.abs(actual) >= 100 && d <= Math.abs(actual) * 0.02);
+}
 
 /**
  * Check one partner answer against the tools its agent ran.
  * tools: [{tool, args, resultPreview, status}]; request: our question's text.
+ * A number with a unit counts as traced when the same unit and value is in our
+ * question, a tool's inputs or results, or the recheck formula's assumptions. A
+ * calculator's result (the hours) is compared with the nearest recheck; only a number
+ * found nowhere and far from every recheck is "does not match".
  */
 export function checkAnswer(answer, tools, request = "") {
   const claimed = numbersWithUnits(answer).filter((n) => !(n.unit === "%" && n.value === 0));
@@ -50,13 +79,21 @@ export function checkAnswer(answer, tools, request = "") {
     const r = f && f(t.args);
     if (r) rechecks.push({ ...r, tool: t.tool });
   }
-  const formulaKnown = rechecks.flatMap((r) => r.known ?? []);
+  const known = [
+    ...numbersWithUnits(request),
+    ...tools.flatMap((t) => [...fieldNumbers(JSON.stringify(t.args ?? {})), ...fieldNumbers(t.resultPreview)]),
+    ...rechecks.flatMap((r) => [{ value: r.value, unit: r.unit }, ...(r.known ?? []).map((value) => ({ value, unit: "%" }))]),
+  ];
   const matched = [], mismatched = [], untraced = [];
-  const known = [...tools.flatMap((t) => [...allNumbers(JSON.stringify(t.args ?? {})), ...allNumbers(t.resultPreview)]), ...allNumbers(request), ...formulaKnown];
   for (const n of claimed) {
-    const re = rechecks.find((r) => r.unit === n.unit);
-    if (re) { (close(n.value, re.value) ? matched : mismatched).push({ ...n, expected: re.value, inputs: re.inputs }); continue; }
-    (known.some((k) => close(n.value, k)) ? matched : untraced).push(n);
+    if (known.some((k) => k.unit === n.unit && close(n.value, k.value))) { matched.push(n); continue; }
+    const same = rechecks.filter((r) => r.unit === n.unit);
+    if (same.length) {
+      const nearest = same.reduce((a, b) => (Math.abs(b.value - n.value) < Math.abs(a.value - n.value) ? b : a));
+      mismatched.push({ ...n, expected: nearest.value, inputs: nearest.inputs });
+      continue;
+    }
+    untraced.push(n);
   }
   const status = mismatched.length ? "mismatch" : !claimed.length || !tools.length ? "unchecked" : untraced.length ? "partly" : "checked";
   return { status, matched, mismatched, untraced, rechecked: rechecks.length > 0, toolsRun: tools.map((t) => t.tool) };

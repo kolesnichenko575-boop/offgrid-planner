@@ -56,12 +56,20 @@ export function cleanSystem(s = {}) {
 /** A sun forecast as fetched from Open-Meteo by js/sun.js: place, rounded position, 1-16 days of peak sun hours. */
 export function cleanSun(sun) {
   if (!sun || !Array.isArray(sun.hours)) return null;
-  const hours = sun.hours.slice(0, 16).map((h) => Number(h)).filter((h) => Number.isFinite(h) && h >= 0 && h <= 12).map((h) => Math.round(h * 100) / 100);
+  // Keep days up to the first bad one, so each day keeps its own date.
+  const hours = [];
+  for (const h of sun.hours.slice(0, 16)) {
+    const n = h === null || h === "" ? NaN : Number(h);
+    if (!(Number.isFinite(n) && n >= 0 && n <= 12)) break;
+    hours.push(Math.round(n * 100) / 100);
+  }
   if (!hours.length) return null;
-  return { place: String(sun.place ?? "").slice(0, 80), lat: r1(num(sun.lat, -90, 90)), lon: r1(num(sun.lon, -180, 180)), hours,
+  const coord = (x, lim) => (x === null || x === undefined || x === "" || !Number.isFinite(Number(x)) ? null : r1(num(x, -lim, lim)));
+  return { place: String(sun.place ?? "").slice(0, 80), lat: coord(sun.lat, 90), lon: coord(sun.lon, 180), hours,
     dates: Array.isArray(sun.dates) ? sun.dates.slice(0, hours.length).map((d) => String(d).slice(0, 10)) : [],
     fetchedAt: String(sun.fetchedAt ?? "").slice(0, 30), source: "Open-Meteo" };
 }
+
 export function cleanDevices(list = []) {
   return (Array.isArray(list) ? list : []).slice(0, 30).map((d) => ({
     name: String(d?.name ?? "Device").slice(0, 60), watts: num(d?.watts, 0, 5000), hours: num(d?.hours, 0, 24) }))

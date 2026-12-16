@@ -12,12 +12,29 @@ export const ATTRIBUTION = "Weather data by Open-Meteo.com (CC BY 4.0)";
 
 const round1 = (x) => Math.round(x * 10) / 10;
 
-/** "46.48, 30.72" → {lat, lon}, or null. */
+/** "46.48, 30.72", "46.48 30.72" or "46,48 30,72" (decimal commas) → {lat, lon}, or null. */
 export function parseCoords(text) {
-  const m = String(text).trim().match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/);
+  const t = String(text).trim();
+  const m = t.match(/^(-?\d{1,2}(?:\.\d+)?)\s*[,; ]\s*(-?\d{1,3}(?:\.\d+)?)$/)
+    || t.match(/^(-?\d{1,2}(?:,\d+)?)\s*[; ]\s*(-?\d{1,3}(?:,\d+)?)$/);
   if (!m) return null;
-  const lat = Number(m[1]), lon = Number(m[2]);
+  const lat = Number(m[1].replace(",", ".")), lon = Number(m[2].replace(",", "."));
   return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 ? { lat, lon } : null;
+}
+
+/** fetch with a time limit, so the page never waits forever on a weak connection. */
+async function getJson(fetchImpl, url, what, timeoutMs) {
+  const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : null;
+  try {
+    const r = await fetchImpl(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!r.ok) throw new Error(`Could not ${what} (Open-Meteo answered ${r.status}).`);
+    return await r.json();
+  } catch (err) {
+    if (err?.name === "AbortError") throw new Error(`Open-Meteo did not answer in ${timeoutMs / 1000} s, so I could not ${what}.`);
+    if (/Open-Meteo/.test(err?.message)) throw err;
+    throw new Error(`Could not ${what}: no connection to Open-Meteo.`);
+  } finally { if (timer) clearTimeout(timer); }
 }
 
 /** Open-Meteo daily answer → peak sun hours per day. */
@@ -35,16 +52,14 @@ export function sunHoursFrom(json) {
  * Find a place and fetch its 7-day sun. Returns the object core.js keeps as system.sun.
  * fetchImpl is injectable for tests.
  */
-export async function fetchSun(placeText, { fetchImpl = globalThis.fetch, days = 7, now = () => new Date() } = {}) {
+export async function fetchSun(placeText, { fetchImpl = globalThis.fetch, days = 7, now = () => new Date(), timeoutMs = 10000 } = {}) {
   const text = String(placeText ?? "").trim().slice(0, 80);
   if (!text) throw new Error("Type a town, or coordinates such as 46.48, 30.72.");
   let place = parseCoords(text);
   let label = place ? `${round1(place.lat)}, ${round1(place.lon)}` : "";
   if (!place) {
     const q = new URLSearchParams({ name: text, count: "1", language: "en", format: "json" });
-    const r = await fetchImpl(`${GEOCODE_URL}?${q}`);
-    if (!r.ok) throw new Error(`Could not look up the place (Open-Meteo answered ${r.status}).`);
-    const hit = (await r.json())?.results?.[0];
+    const hit = (await getJson(fetchImpl, `${GEOCODE_URL}?${q}`, "look up the place", timeoutMs))?.results?.[0];
     if (!hit) throw new Error(`No place called "${text}" found. Try a bigger town nearby, or coordinates.`);
     place = { lat: hit.latitude, lon: hit.longitude };
     label = [hit.name, hit.country_code].filter(Boolean).join(", ");
@@ -52,8 +67,6 @@ export async function fetchSun(placeText, { fetchImpl = globalThis.fetch, days =
   const lat = round1(place.lat), lon = round1(place.lon);
   const q = new URLSearchParams({ latitude: String(lat), longitude: String(lon), daily: "shortwave_radiation_sum",
     timezone: "auto", forecast_days: String(days) });
-  const r = await fetchImpl(`${FORECAST_URL}?${q}`);
-  if (!r.ok) throw new Error(`Could not get the sun forecast (Open-Meteo answered ${r.status}).`);
-  const { hours, dates } = sunHoursFrom(await r.json());
+  const { hours, dates } = sunHoursFrom(await getJson(fetchImpl, `${FORECAST_URL}?${q}`, "get the sun forecast", timeoutMs));
   return { place: label, lat, lon, hours, dates, fetchedAt: now().toISOString(), source: "Open-Meteo" };
 }

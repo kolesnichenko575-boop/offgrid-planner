@@ -40,3 +40,23 @@ test("the trace of a real remote call is read", () => {
   assert.equal(got.length, 1);
   assert.equal(got[0].verdict.status, "checked");
 });
+
+// Edge cases found in an independent review (16 Dec).
+test("the outage length from our own question is not a mismatch", () => {
+  const v = checkAnswer("It runs about 6.4 h, so your 4 h outage is covered.", [tool], "How long does 1024 Wh run 130 W? Outage 4 h.");
+  assert.equal(v.status, "checked");
+});
+test("a rounded runtime is accepted; a wrong one is not", () => {
+  assert.equal(checkAnswer("About 6 h.", [tool]).status, "checked");
+  assert.equal(checkAnswer("About 6.5 hours.", [tool]).status, "checked");
+  assert.equal(checkAnswer("About 7 h.", [tool]).status, "mismatch");
+});
+test("two calculations in one answer are each compared with their own", () => {
+  const t2 = { tool: "website_estimate_outage", args: { capacityWh: 1024, loadW: 65 }, resultPreview: "" };
+  assert.equal(checkAnswer("At 130 W it runs 6.4 h; at 65 W, 12.8 h.", [tool, t2]).status, "checked");
+});
+test("watts are not confused with watt-hours, and kW is read", () => {
+  const cat = { tool: "website_get_catalog", args: {}, resultPreview: '{"products":[{"capacityWh":1024,"maxOutputW":1800}]}' };
+  assert.equal(checkAnswer("It gives up to 1024 W.", [cat]).status, "partly");
+  assert.equal(checkAnswer("It gives up to 1.8 kW from 1024 Wh.", [cat]).status, "checked");
+});

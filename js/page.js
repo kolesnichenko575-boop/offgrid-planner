@@ -23,7 +23,7 @@ function render(state) {
   const sun = state.system.sun;
   if (sun && !sunBusy) {
     const when = sun.fetchedAt ? new Date(sun.fetchedAt).toLocaleString("en-GB", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "";
-    $("#sun-status").textContent = `${p.sunSource ? "Using" : "Loaded (pick “7-day forecast” to use it)"}: Open-Meteo forecast for ${sun.place} (${sun.lat}, ${sun.lon}), fetched ${when}. Peak sun hours: ${sun.hours.join(" · ")}. ${ATTRIBUTION}.`;
+    $("#sun-status").textContent = `${p.sunSource ? "Using" : "Loaded (pick “7-day forecast” to use it)"}: Open-Meteo forecast for ${sun.place || "your place"}${sun.lat !== null && sun.lon !== null ? ` (${sun.lat}, ${sun.lon})` : ""}${when ? `, fetched ${when}` : ""}. Peak sun hours: ${sun.hours.join(" · ")}. ${ATTRIBUTION}.`;
     if (document.activeElement !== $("#place") && !$("#place").value) $("#place").value = sun.place;
   }
   $("#tip").textContent = p.biggest && !p.sustainable && p.useWhPerDay > 0

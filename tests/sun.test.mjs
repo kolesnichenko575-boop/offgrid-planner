@@ -50,3 +50,19 @@ test("a short forecast repeats its last day", () => {
   assert.equal(p.days[6].sunHours, 5);
   assert.equal(p.sustainable, true);
 });
+
+// Edge cases found in an independent review (16 Dec).
+test("decimal-comma coordinates, as typed in Ukraine", () => {
+  assert.deepEqual(parseCoords("46,48 30,72"), { lat: 46.48, lon: 30.72 });
+  assert.deepEqual(parseCoords("46.48 30.72"), { lat: 46.48, lon: 30.72 });
+});
+test("a slow Open-Meteo gives a plain error instead of waiting forever", async () => {
+  const hang = (url, opts) => new Promise((_, reject) => opts?.signal?.addEventListener("abort", () => reject(Object.assign(new Error("aborted"), { name: "AbortError" }))));
+  await assert.rejects(fetchSun("46.5, 30.7", { fetchImpl: hang, timeoutMs: 50 }), /did not answer in 0\.05 s/);
+});
+test("a bad day in the middle keeps the dates in step; no coordinates stay empty", () => {
+  const s = cleanSystem({ weather: "forecast", sun: { hours: [1, 2, "x", 4], dates: ["d1", "d2", "d3", "d4"] } }).sun;
+  assert.deepEqual(s.hours, [1, 2]);
+  assert.deepEqual(s.dates, ["d1", "d2"]);
+  assert.equal(s.lat, null);
+});
