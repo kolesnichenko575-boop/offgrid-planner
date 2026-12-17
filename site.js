@@ -29,10 +29,27 @@ export class AssistantMount {
    * :return: The runtime engine, or null when boot failed.
    */
   static async start() {
+    // A weak connection can drop one of the runtime's ~60 files on the first load; the
+    // second try then works from the browser's cache. So try twice before giving up.
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const engine = await AssistantMount.startOnce();
+      if (engine || attempt === 2) return engine;
+      document.querySelector("#assistant-status").textContent = "Loading the assistant again…";
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+      document.querySelector("#agent-app")?.replaceChildren();
+    }
+    return null;
+  }
+
+  /** One try at booting the runtime. */
+  static async startOnce() {
     const status = document.querySelector("#assistant-status");
     const siteBase = new URL("./", import.meta.url).href;
     try {
       // Load the runtime here, so a missing or broken runtime is reported too.
+      const { warmRuntime } = await import("./js/warm-runtime.js");
+      const missing = await warmRuntime(siteBase);
+      if (missing.length) throw new Error(`Runtime files did not load: ${missing.join(", ")}`);
       const { boot } = await import("./runtime/index.js");
       const booted = await boot("#agent-app", {
         originUrl: siteBase,
