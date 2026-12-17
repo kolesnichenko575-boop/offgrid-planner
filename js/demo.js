@@ -9,14 +9,16 @@ export const DEMO_NOTE = "Demo mode: my words here are a fixed script, so you ca
 /** Parse "1024 Wh", "130 W", "4 h" out of a partner request. */
 export function numbersIn(text) {
   const n = (re) => { const m = String(text).match(re); return m ? Number(m[1]) : undefined; };
-  return { wh: n(/(\d+(?:\.\d+)?)\s*Wh/i), w: n(/(\d+(?:\.\d+)?)\s*W\b/), h: n(/(\d+(?:\.\d+)?)\s*h\b/i) };
+  return { wh: n(/(\d+(?:\.\d+)?)\s*Wh/i), w: n(/(\d+(?:\.\d+)?)\s*W\b/), h: n(/(\d+(?:\.\d+)?)\s*h\b/i),
+    soc: n(/\bat\s+(\d+(?:\.\d+)?)\s*%/i), reserve: n(/(\d+(?:\.\d+)?)\s*%\s*reserve/i) ?? n(/reserve\D{0,6}(\d+(?:\.\d+)?)\s*%/i) };
 }
 
 /** Svitlo Planner's part, when it runs as the partner: its real estimate_outage action. */
 export const SVITLO_PEER = {
   when: (tools) => tools.includes("website_estimate_outage") && tools.includes("svitlo_energy_agent"),
   steps: [
-    ({ request }) => { const x = numbersIn(request); return { tool: "website_estimate_outage", args: { capacityWh: x.wh, loadW: x.w, ...(x.h ? { outageHours: x.h } : {}) } }; },
+    ({ request }) => { const x = numbersIn(request); return { tool: "website_estimate_outage", args: { capacityWh: x.wh, loadW: x.w, ...(x.soc !== undefined ? { socPercent: x.soc } : {}),
+      ...(x.reserve !== undefined ? { minSocPercent: x.reserve } : {}), ...(x.h ? { outageHours: x.h } : {}) } }; },
     ({ request, results }) => {
       const x = numbersIn(request), r = results[0] || {};
       if (!r.ok) return { text: `I could not work that out: ${r.reason || "no result"}.` };
@@ -74,6 +76,9 @@ export function runDemo(engine, scripts, question) {
   }
   globalThis.__svitloDemo = scripts;
   engine.mockLLM = true; // lets the chat send without a key; the key check moves to chat() above
+  // The header badge was drawn before the demo started; say what is running now.
+  const badge = document.querySelector(".ns-llmbadge.error");
+  if (badge) { badge.className = "ns-llmbadge demo"; badge.textContent = "Demo: scripted words, real tools"; badge.title = "Add your own key in AI model settings for a free conversation."; }
   const input = document.querySelector("#ns-input"), send = document.querySelector("#ns-send");
   if (!input || !send) return false;
   input.value = question;

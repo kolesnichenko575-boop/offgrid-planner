@@ -27,7 +27,7 @@ function render(state) {
     if (document.activeElement !== $("#place") && !$("#place").value) $("#place").value = sun.place;
   }
   $("#tip").textContent = p.biggest && !p.sustainable && p.useWhPerDay > 0
-    ? `Biggest use: ${p.biggest.name}, ${wh(p.biggest.whPerDay)} a day (${Math.round(p.biggest.whPerDay / p.useWhPerDay * 100)} % of the total).` : "";
+    ? `Biggest use: ${p.biggest.name}, ${wh(p.biggest.whPerDay)} a day with converter losses (${Math.round(p.biggest.whPerDay / p.useWhPerDay * 100)} % of the total).` : "";
   for (const [k, v] of Object.entries(state.system)) if (sys.elements[k] && document.activeElement !== sys.elements[k]) sys.elements[k].value = v;
   $("#example-note").hidden = !state.example;
   if (!$("#devices").contains(document.activeElement)) {

@@ -105,3 +105,4 @@ body > dialog button { margin-right: 8px; }
 .ns-verify-mismatch{background:#fdecea;border-color:#f1b5ae;color:#7a1d12}
 .ns-verify-partly,.ns-verify-unchecked{background:#fff7e6;border-color:#f0d7a1;color:#5c4100}
 #sent-log .verify{color:#475b52}
+.ns-llmbadge.demo{background:#e8f3ee;color:#1f5f4a;border:1px solid #b9d8c9}

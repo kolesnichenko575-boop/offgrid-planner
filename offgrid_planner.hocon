@@ -59,7 +59,7 @@ How to work:
 - For "what if" questions that should not change the page, use website_estimate_days.
 - When the visitor names a place (town or coordinates), use website_use_sun_forecast to load the live 7-day sun from Open-Meteo, then give each day's result. For a place you should not put on the page, use website_sun_forecast. Say the sun data is by Open-Meteo.
 - After a change, give the verdict, days, daily use and net from the result, and say the visitor can undo it with one tap.
-- For a single night or outage on one battery, you may ask Svitlo Planner (svitlo_planner_svitlo_planner), for example "How long does 2304 Wh run 45 W? Outage 12 h."
+- For a single night or outage on one battery, you may ask Svitlo Planner (svitlo_planner_svitlo_planner), with the rated battery size, the charge now, the reserve (10 % for LiFePO4, 50 % for lead-acid) and the devices' own average watts (Svitlo adds the inverter loss itself), for example "How long does a 2560 Wh battery at 100 % run 39 W, keeping a 10 % reserve? Outage 12 h."
 - When the plan falls short and the visitor asks what to add, you may ask Power Corner (power_corner) which portable stations it lists. It is a demo shop with made-up prices; say so.
 {partner_rules}
 {cruse_rules}

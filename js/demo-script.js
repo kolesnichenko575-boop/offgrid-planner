@@ -1,7 +1,7 @@
 // Off-Grid Planner's keyless demo: read the plan, switch the weather to overcast through
 // a real site action (the Undo bar appears), ask Svitlo Planner on its own site (after the
 // consent card) about one long night, then answer with the page's own numbers.
-import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=3";
+import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=4";
 import { plan } from "./core.js";
 import { store } from "./store.js";
 
@@ -13,7 +13,12 @@ const FRONT = {
   steps: [
     () => ({ tool: "website_get_plan", args: {} }),
     () => ({ tool: "website_set_system", args: { weather: "overcast" } }),
-    () => { const p = now(); return { tool: "svitlo_planner_svitlo_planner", args: { request: `How long does ${p.usableWh} Wh run ${Math.max(1, Math.round(p.useWhPerDay / 24))} W? Outage 12 h.` } }; },
+    // Svitlo Planner takes the rated size, the charge and the reserve, and adds the inverter
+    // loss itself, so send the devices' own average watts: nothing is counted twice.
+    () => { const p = now(), s = p.system;
+      const avgW = Math.max(1, Math.round(p.devices.reduce((t, d) => t + d.watts * d.hours, 0) / 24));
+      const reserve = Math.round((1 - p.assumptions.usable) * 100);
+      return { tool: "svitlo_planner_svitlo_planner", args: { request: `How long does a ${s.capacityWh} Wh battery at ${s.socPct} % run ${avgW} W, keeping a ${reserve} % reserve? Outage 12 h.` } }; },
     ({ results }) => {
       const p = now();
       const reply = typeof results[2] === "string" ? results[2] : JSON.stringify(results[2] ?? "");
