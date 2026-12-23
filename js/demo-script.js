@@ -1,7 +1,7 @@
 // Off-Grid Planner's keyless demo: read the plan, switch the weather to overcast through
 // a real site action (the Undo bar appears), ask Svitlo Planner on its own site (after the
 // consent card) about one long night, then answer with the page's own numbers.
-import { runDemo as run, SVITLO_PEER, DEMO_NOTE } from "./demo.js?v=4";
+import { runDemo as run, SVITLO_PEER, DEMO_NOTE, peerOutcome } from "./demo.js?v=5";
 import { plan } from "./core.js";
 import { store } from "./store.js";
 
@@ -21,10 +21,10 @@ const FRONT = {
       return { tool: "svitlo_planner_svitlo_planner", args: { request: `How long does a ${s.capacityWh} Wh battery at ${s.socPct} % run ${avgW} W, keeping a ${reserve} % reserve? Outage 12 h.` } }; },
     ({ results }) => {
       const p = now();
-      const reply = typeof results[2] === "string" ? results[2] : JSON.stringify(results[2] ?? "");
-      const peer = !reply || /^(The user declined|Skipped|Error from)/.test(reply)
-        ? "You chose not to ask Svitlo Planner, so I skipped the night check."
-        : `Svitlo Planner, on its own site, answered about the night: "${reply.trim()}"`;
+      const o = peerOutcome(results[2]);
+      const peer = o.kind === "ok" ? `Svitlo Planner, on its own site, answered about the night: "${o.text}"`
+        : o.kind === "declined" ? "You chose not to ask Svitlo Planner, so I skipped the night check."
+        : "Svitlo Planner did not answer just now (its site may be offline), so I skipped the night check. The days above are worked out on this page without it.";
       return { text: `I set the weather to overcast (1 sun hour); you can undo it on the page. ${p.verdict} You use about ${p.useWhPerDay} Wh a day and get about ${p.inWhPerDay} Wh, so ${p.netWhPerDay < 0 ? `the battery loses about ${-p.netWhPerDay} Wh a day` : `you gain about ${p.netWhPerDay} Wh a day`}. ${p.biggest ? `The biggest use is the ${p.biggest.name}, ${p.biggest.whPerDay} Wh a day.` : ""}\n\n${peer}\n\n${DEMO_NOTE}` };
     },
   ],

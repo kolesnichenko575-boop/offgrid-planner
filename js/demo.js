@@ -7,6 +7,15 @@ import { LlmClient } from "../runtime/llm.js";
 export const DEMO_NOTE = "Demo mode: my words here are a fixed script, so you can see the flow without an AI key. The tool calls, the consent card, the call to the other site and its numbers are real. Add your own key in AI model settings for a free conversation.";
 
 /** Parse "1024 Wh", "130 W", "4 h" out of a partner request. */
+/** What a partner call came back with: its answer, a decline on the consent card, or a failure (site down, error, budget). */
+export function peerOutcome(x) {
+  const r = (typeof x === "string" ? x : JSON.stringify(x ?? "")).trim();
+  if (!r || r === '""') return { kind: "failed", text: "" };
+  if (/^The user declined/.test(r)) return { kind: "declined", text: "" };
+  if (/^(Skipped|Error from)/.test(r)) return { kind: "failed", text: r };
+  return { kind: "ok", text: r };
+}
+
 export function numbersIn(text) {
   const n = (re) => { const m = String(text).match(re); return m ? Number(m[1]) : undefined; };
   return { wh: n(/(\d+(?:\.\d+)?)\s*Wh/i), w: n(/(\d+(?:\.\d+)?)\s*W\b/), h: n(/(\d+(?:\.\d+)?)\s*h\b/i),

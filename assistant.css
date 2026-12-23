@@ -106,3 +106,7 @@ body > dialog button { margin-right: 8px; }
 .ns-verify-partly,.ns-verify-unchecked{background:#fff7e6;border-color:#f0d7a1;color:#5c4100}
 #sent-log .verify{color:#475b52}
 .ns-llmbadge.demo{background:#e8f3ee;color:#1f5f4a;border:1px solid #b9d8c9}
+
+/* The runtime's agent cards, consent cards and agent details have light backgrounds of
+   their own. On a dark page they would inherit its light text, so give them dark text. */
+#agent-app .ns-anode, #agent-app .ns-consent, #agent-app .ns-modal-card { color: #1f2328; }
